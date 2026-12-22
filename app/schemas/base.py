@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import date, datetime
 from typing import Optional
 
 from dateutil import parser
@@ -30,8 +30,17 @@ class TransfermarktBaseModel(BaseModel):
         check_fields=False,
     )
     def parse_str_to_date(cls, v: str):
+        # Transfermarkt writes numeric dates day first ("08/12/1996" = 8 December 1996): without dayfirst,
+        # dateutil reads the month first whenever the day is 12 or less, and swaps day and month. An ISO date
+        # is read as such (dayfirst would swap it the other way).
+        if not v:
+            return None
         try:
-            return parser.parse(v).date() if v else None
+            return date.fromisoformat(v)
+        except (TypeError, ValueError):
+            pass
+        try:
+            return parser.parse(v, dayfirst=True).date()
         except parser.ParserError:
             return None
 
